@@ -2,15 +2,22 @@
   "name": "podmena-pilot-tests",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=24" },
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "test": "npm run test:sql && npm run test:edge && npm run test:browser",
     "test:sql": "node run-sql.mjs",
     "test:edge": "node --test *.test.mjs",
-    "test:browser": "node --test pilot-ui.test.cjs social-browser.cjs"
+    "test:browser": "node --test pilot-ui.test.cjs social-browser.cjs release-browser.test.cjs",
+    "test:concurrency": "node --test release-concurrency.pg.mjs"
   },
   "dependencies": {
     "@electric-sql/pglite": "0.5.17",
     "playwright": "1.62.1"
+  },
+  "devDependencies": {
+    "axe-core": "4.11.1",
+    "pg": "8.23.1"
   }
 }

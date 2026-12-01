@@ -103,8 +103,9 @@ function createShiftBoard({ getMode, showPage, escapeHtml, toast }) {
   }
   lockCreate(true);
 
-  function button(action, label, id = '', extra = '', heading = '') {
-    return `<button type="button" class="btn secondary" data-shift-action="${action}" data-id="${escapeHtml(id)}" data-extra="${escapeHtml(extra)}" data-heading="${escapeHtml(heading)}">${escapeHtml(label)}</button>`;
+  function button(action, label, id = '', extra = '', heading = '', timeZone) {
+    const zone = timeZone === undefined ? '' : ` data-time-zone="${escapeHtml(timeZone)}"`;
+    return `<button type="button" class="btn secondary" data-shift-action="${action}" data-id="${escapeHtml(id)}" data-extra="${escapeHtml(extra)}" data-heading="${escapeHtml(heading)}"${zone}>${escapeHtml(label)}</button>`;
   }
 
   function message(text, controls = '') {
@@ -115,10 +116,11 @@ function createShiftBoard({ getMode, showPage, escapeHtml, toast }) {
     return window.PodmenaDates.formatShiftRange(shift.starts_at, shift.ends_at, shift.time_zone);
   }
 
-  function historyLine(label, date, reason) {
+  function historyLine(label, date, reason, timeZone) {
     if (!date) return '';
-    const time = window.PodmenaDates.formatEventDate(date);
-    return `<p class="small">${escapeHtml(label)} · ${escapeHtml(time)}${reason ? ` · ${escapeHtml(reason)}` : ''}</p>`;
+    const time = window.PodmenaDates.formatEventDate(date, { timeZone });
+    const zone = timeZone === undefined ? '' : ` data-time-zone="${escapeHtml(timeZone)}"`;
+    return `<p class="small">${escapeHtml(label)} · <span data-podmena-date="event" data-at="${escapeHtml(date)}"${zone}>${escapeHtml(time)}</span>${reason ? ` · ${escapeHtml(reason)}` : ''}</p>`;
   }
 
   function shiftCard(shift, type) {
@@ -126,6 +128,7 @@ function createShiftBoard({ getMode, showPage, escapeHtml, toast }) {
     let controls = '';
     const open = shift.status === 'open';
     const future = Date.parse(shift.starts_at) > Date.now();
+    const timeZone = shift.time_zone ?? '';
 
     const finishing = ['pending', 'disputed'].includes(shift.completion_state);
     if (type === 'browse') {
@@ -135,7 +138,7 @@ function createShiftBoard({ getMode, showPage, escapeHtml, toast }) {
       else if (shift.own_shift) info = 'Ваше объявление';
       else controls = button('profile', 'Заполнить анкету сотрудника');
     } else if (type === 'owned') {
-      controls = button('respondents', `Отклики (${shift.application_count})`, shift.id, '', `${shift.city} · ${shift.pickup_point}`);
+      controls = button('respondents', `Отклики (${shift.application_count})`, shift.id, '', `${shift.city} · ${shift.pickup_point}`, timeZone);
       if (shift.status !== 'completed' && shift.status !== 'cancelled' && !finishing) {
         controls += button('cancel', 'Отменить смену', shift.id,
           shift.confirmed_application_id ?? shift.replacement_application_id ?? '', shift.status);
@@ -175,13 +178,13 @@ function createShiftBoard({ getMode, showPage, escapeHtml, toast }) {
       const labels = { opened: 'Спор открыт сотрудником', manager_reply: 'Ответ руководителя',
         worker_comment: 'Ответ сотрудника', withdrawn: 'Спор отозван сотрудником',
         accepted: 'Предложение принято сотрудником' };
-      return historyLine(labels[event.action] ?? 'Действие по спору', event.created_at, event.message);
+      return historyLine(labels[event.action] ?? 'Действие по спору', event.created_at, event.message, timeZone);
     }).join('') : '';
     const history = type === 'work_history';
     const duration = history ? `${Math.floor(shift.minutes / 60)} ч ${shift.minutes % 60} мин` : '';
     return `<article class="card shift-card">
       <div class="between"><span class="platform">${escapeHtml(platforms[shift.platform])}</span><span class="tag">${escapeHtml(status)}</span></div>
-      <div class="name shift-date" style="margin-top:8px">${escapeHtml(dateTime(shift))}</div>
+      <div class="name shift-date" data-podmena-date="shift" data-starts-at="${escapeHtml(shift.starts_at)}" data-ends-at="${escapeHtml(shift.ends_at)}" data-time-zone="${escapeHtml(timeZone)}" style="margin-top:8px">${escapeHtml(dateTime(shift))}</div>
       <div class="details">${escapeHtml(shift.city)} · ${escapeHtml(shift.district)} · ${escapeHtml(shift.pickup_point)}</div>
       ${history ? `<div class="details">Продолжительность · ${escapeHtml(duration)}</div><div class="small">Согласованная оплата</div>` : ''}
       <div class="price">${escapeHtml(Number(shift.pay_rubles).toLocaleString('ru-RU'))} ₽</div>
@@ -191,9 +194,9 @@ function createShiftBoard({ getMode, showPage, escapeHtml, toast }) {
       ${disputeHistory ? `<div class="small"><strong>История спора</strong></div>${disputeHistory}` : ''}
       ${shift.notes ? `<p class="small">${escapeHtml(shift.notes)}</p>` : ''}
       ${info ? `<div class="name">${escapeHtml(info)}</div>` : ''}
-      ${historyLine('Отклик отозван', shift.withdrawn_at)}
-      ${historyLine('Отказ от смены', shift.declined_at, shift.decline_reason)}
-      ${historyLine('Смена отменена', shift.cancelled_at, shift.cancellation_reason)}
+      ${historyLine('Отклик отозван', shift.withdrawn_at, undefined, timeZone)}
+      ${historyLine('Отказ от смены', shift.declined_at, shift.decline_reason, timeZone)}
+      ${historyLine('Смена отменена', shift.cancelled_at, shift.cancellation_reason, timeZone)}
       ${controls ? `<div class="shift-actions">${controls}</div>` : ''}
     </article>`;
   }
@@ -211,9 +214,9 @@ function createShiftBoard({ getMode, showPage, escapeHtml, toast }) {
       <div class="name">${escapeHtml(entry.name)}</div>
       <div class="details">${escapeHtml(entry.city)} · ${escapeHtml(entry.district)} · ${escapeHtml(entry.experience)}</div>
       ${entry.selected ? '<span class="tag">Исполнитель выбран</span>' : ''}
-      ${historyLine('Назначение', entry.assigned_at)}
-      ${historyLine('Отклик отозван', entry.withdrawn_at)}
-      ${historyLine('Сотрудник отказался', entry.declined_at, entry.decline_reason)}
+      ${historyLine('Назначение', entry.assigned_at, undefined, respondents.timeZone)}
+      ${historyLine('Отклик отозван', entry.withdrawn_at, undefined, respondents.timeZone)}
+      ${historyLine('Сотрудник отказался', entry.declined_at, entry.decline_reason, respondents.timeZone)}
       ${controls ? `<div class="shift-actions">${controls}</div>` : ''}
     </article>`;
   }
@@ -433,7 +436,7 @@ function createShiftBoard({ getMode, showPage, escapeHtml, toast }) {
   actions.addEventListener('click', event => {
     const control = event.target.closest('[data-shift-action]');
     if (!control || !request) return;
-    const { shiftAction: action, id, extra, heading } = control.dataset;
+    const { shiftAction: action, id, extra, heading, timeZone } = control.dataset;
     if (action === 'reputation') {
       loadReputation();
       return;
@@ -447,7 +450,7 @@ function createShiftBoard({ getMode, showPage, escapeHtml, toast }) {
       return;
     }
     if (action === 'respondents') {
-      respondents = { id, heading, back: document.querySelector('.page.active').id };
+      respondents = { id, heading, timeZone, back: document.querySelector('.page.active').id };
       showPage('respondentsPage');
       return;
     }

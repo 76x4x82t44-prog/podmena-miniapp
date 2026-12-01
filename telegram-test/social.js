@@ -30,6 +30,7 @@ function createSocialBoard({ getMode, showPage, toast }) {
   const reportDialog = byId('pilotReportDialog');
   const inboxStatus = byId('pilotChatsStatus');
   const chatStatus = byId('pilotChatStatus');
+  const retryThread = byId('pilotRetryThread');
 
   let request = null;
   let page = null;
@@ -49,6 +50,10 @@ function createSocialBoard({ getMode, showPage, toast }) {
   const contactRequests = new Set();
   const unreadThreads = new Set();
 
+  function appIsVisible() {
+    return !document.hidden && window.Telegram?.WebApp?.isActive !== false;
+  }
+
   const element = (tag, className, text) => {
     const item = document.createElement(tag);
     if (className) item.className = className;
@@ -65,6 +70,7 @@ function createSocialBoard({ getMode, showPage, toast }) {
 
   function status(target, message, error = false) {
     target.toggleAttribute('data-error', error);
+    target.setAttribute('aria-busy', String(message.startsWith('Загружаем')));
     if (target.textContent !== message) target.textContent = message;
   }
 
@@ -308,7 +314,7 @@ function createSocialBoard({ getMode, showPage, toast }) {
 
   async function loadInbox() {
     const active = request;
-    if (!active || loadingInbox || document.hidden) return;
+    if (!active || loadingInbox || !appIsVisible()) return;
     const version = ++inboxVersion;
     loadingInbox = true;
     if (!byId('pilotConnections').dataset.signature && page === 'messagesPage' && !thread) {
@@ -319,7 +325,7 @@ function createSocialBoard({ getMode, showPage, toast }) {
         call(active, 'connections', { page: connectionPage }),
         call(active, 'threads', { page: threadPage })
       ]);
-      if (request !== active || version !== inboxVersion || page !== 'messagesPage' || thread) return;
+      if (request !== active || version !== inboxVersion || page !== 'messagesPage' || thread || !appIsVisible()) return;
       updateList('pilotConnections', connections.items, connectionCard, 'Запросов на связь пока нет.');
       updateList('pilotThreadList', threads.items, threadCard, 'Диалогов пока нет.');
       byId('pilotPreviousConnections').hidden = connectionPage === 0;
@@ -350,20 +356,26 @@ function createSocialBoard({ getMode, showPage, toast }) {
 
   function renderMessages(current, prepend = false) {
     const height = history.scrollHeight;
-    const wasAtEnd = height - history.scrollTop - history.clientHeight < 48;
+    const scrollTop = history.scrollTop;
+    const wasAtEnd = height - scrollTop - history.clientHeight < 48;
     updateList('pilotChatHistory', current.messages, item => {
       const bubble = element('article', `pilot-message${item.mine ? ' pilot-message--mine' : ''}`);
       bubble.append(element('p', 'pilot-text', item.body));
-      const stamp = new Date(item.created_at);
-      if (Number.isFinite(stamp.valueOf())) {
-        const time = element('time', 'small', window.PodmenaDates.formatEventDate(item.created_at, {compact:true}));
-        time.dateTime = stamp.toISOString();
-        bubble.append(time);
-      }
+      const label = window.PodmenaDates.formatEventDate(item.created_at, { compact: true });
+      const time = element('span', 'small', label);
+      time.dataset.podmenaDate = 'event';
+      time.dataset.at = item.created_at ?? '';
+      time.dataset.compact = 'true';
+      bubble.append(time);
       return bubble;
     }, 'Сообщений пока нет.');
-    if (prepend) history.scrollTop += history.scrollHeight - height;
+    if (prepend) history.scrollTop = scrollTop + history.scrollHeight - height;
     else if (wasAtEnd) history.scrollTop = history.scrollHeight;
+    else history.scrollTop = scrollTop;
+  }
+
+  function nearChatEnd() {
+    return history.scrollHeight - history.scrollTop - history.clientHeight < 48;
   }
 
   function showComposerState(current) {
@@ -377,7 +389,7 @@ function createSocialBoard({ getMode, showPage, toast }) {
   async function loadMessages({ older = false, afterMutation = false } = {}) {
     const active = request;
     const current = thread;
-    if (!active || !current || document.hidden) return;
+    if (!active || !current || !appIsVisible()) return;
     if (current.loading) {
       if (afterMutation) current.reload = true;
       return;
@@ -385,10 +397,11 @@ function createSocialBoard({ getMode, showPage, toast }) {
     const before = older ? current.messages[0]?.message_id : null;
     if (older && !before) return;
     current.loading = true;
+    if (retryThread) retryThread.hidden = true;
     if (!current.ready) status(chatStatus, 'Загружаем сообщения…');
     try {
       const value = await call(active, 'messages', { thread_id: current.id, ...(before ? { before } : {}) });
-      if (request !== active || thread !== current || page !== 'messagesPage') return;
+      if (request !== active || thread !== current || page !== 'messagesPage' || !appIsVisible()) return;
       const merged = new Map();
       const ordered = older ? [...value.items, ...current.messages] : [...current.messages, ...value.items];
       ordered.forEach(item => merged.set(item.message_id, item));
@@ -402,10 +415,11 @@ function createSocialBoard({ getMode, showPage, toast }) {
       renderMessages(current, older);
       showComposerState(current);
       if (current.blocked || !current.canSend) status(chatStatus, 'Отправка сообщений ограничена.');
-      else if (chatStatus.textContent === 'Отправка сообщений ограничена.' ||
+      else if (current.readError || chatStatus.textContent === 'Отправка сообщений ограничена.' ||
           chatStatus.textContent === 'Загружаем сообщения…') status(chatStatus, '');
+      current.readError = false;
       const latest = value.items.at(-1)?.message_id;
-      if (latest && !before && current.lastRead !== latest) {
+      if (latest && !before && current.lastRead !== latest && nearChatEnd() && appIsVisible()) {
         try {
           await call(active, 'mark_read', { thread_id: current.id, message_id: latest });
           current.lastRead = latest;
@@ -419,6 +433,8 @@ function createSocialBoard({ getMode, showPage, toast }) {
       }
     } catch (error) {
       if (request === active && thread === current && page === 'messagesPage') {
+        current.readError = true;
+        if (retryThread) retryThread.hidden = false;
         if (error.code === 'not_found' || error.code === 'forbidden') {
           current.ready = false;
           current.messages = [];
@@ -446,7 +462,9 @@ function createSocialBoard({ getMode, showPage, toast }) {
     messageField.value = '';
     status(chatStatus, '');
     showPage('messagesPage');
-    messageField.focus({ preventScroll: true });
+    const heading = byId('pilotPeer');
+    heading.tabIndex = -1;
+    heading.focus({ preventScroll: true });
   }
 
   byId('pilotBackToChats').addEventListener('click', () => {
@@ -455,6 +473,7 @@ function createSocialBoard({ getMode, showPage, toast }) {
     show('messagesPage');
   });
   byId('pilotOlder').addEventListener('click', () => loadMessages({ older: true }));
+  retryThread?.addEventListener('click', () => loadMessages());
   byId('pilotComposer').addEventListener('submit', async event => {
     event.preventDefault();
     const active = request;
@@ -570,7 +589,7 @@ function createSocialBoard({ getMode, showPage, toast }) {
   });
 
   function refreshChat() {
-    if (page === 'messagesPage' && request && !document.hidden) {
+    if (page === 'messagesPage' && request && appIsVisible()) {
       if (thread) loadMessages();
       else loadInbox();
     }
@@ -596,6 +615,7 @@ function createSocialBoard({ getMode, showPage, toast }) {
   }
 
   document.addEventListener('visibilitychange', refreshChat);
+  window.Telegram?.WebApp?.onEvent?.('activated', refreshChat);
   byId('pilotDemoSearch').hidden = true;
   byId('pilotDemoMessages').hidden = true;
   byId('pilotCatalog').hidden = false;
@@ -635,6 +655,7 @@ function createSocialBoard({ getMode, showPage, toast }) {
       messageField.value = '';
       messageField.disabled = true;
       sendButton.disabled = true;
+      if (retryThread) retryThread.hidden = true;
       byId('pilotReportForm').reset();
       if (reportDialog.open) reportDialog.close();
       settingsFields.disabled = true;

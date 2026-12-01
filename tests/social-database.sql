@@ -10,11 +10,16 @@ declare
   worker_token text := repeat('b',64);
   outsider_token text := repeat('c',64);
   expired_token text := repeat('d',64);
+  reject_worker_token text := repeat('2',64);
   catalog_id uuid;
   contact_id uuid;
+  reject_catalog_id uuid;
+  reject_contact_id uuid;
   chat_id uuid;
   shift_chat_id uuid;
   message_id uuid;
+  quoted_message_id uuid;
+  quoted_message text := $body$Смена «вечерняя»; в записи "График" стоит отметка 'готово' (проверка).$body$;
   shift_id uuid;
   app_id uuid;
   key_id uuid := gen_random_uuid();
@@ -26,7 +31,8 @@ begin
     (owner_id,decode(owner_token,'hex'),decode(repeat('e',64),'hex'),now()+interval '10 minutes'),
     (worker_id,decode(worker_token,'hex'),decode(repeat('f',64),'hex'),now()+interval '10 minutes'),
     (outsider_id,decode(outsider_token,'hex'),decode(repeat('0',64),'hex'),now()+interval '10 minutes'),
-    (other_worker_id,decode(expired_token,'hex'),decode(repeat('1',64),'hex'),now()-interval '1 second');
+    (other_worker_id,decode(expired_token,'hex'),decode(repeat('1',64),'hex'),now()-interval '1 second'),
+    (other_worker_id,decode(reject_worker_token,'hex'),decode(repeat('3',64),'hex'),now()+interval '10 minutes');
   insert into podmena.manager_profiles(user_id,name,city,pickup_point,platform,district) values
     (owner_id,'Проверка Р','СПб','ПВЗ тест','ozon','Центральный'),
     (outsider_id,'Проверка Ч','СПб','ПВЗ тест 2','ozon','Центральный');
@@ -126,7 +132,15 @@ begin
   perform public.podmena_social_action(worker_token,'report',jsonb_build_object('thread_id',chat_id,'reason','Повтор'));
   if (select count(*) from podmena.chat_reports r where r.reporter_id=worker_id)<>1 then raise exception 'duplicate reports'; end if;
   perform public.podmena_social_action(worker_token,'unblock',jsonb_build_object('thread_id',chat_id));
-  for counter in 1..5 loop
+  res := public.podmena_social_action(owner_token,'send_message',jsonb_build_object(
+    'thread_id',chat_id,'body',quoted_message,'request_id',gen_random_uuid()));
+  quoted_message_id := (res->>'message_id')::uuid;
+  res := public.podmena_social_action(worker_token,'messages',jsonb_build_object('thread_id',chat_id));
+  if not exists (
+    select from jsonb_array_elements(res->'items') as item(value)
+    where item.value->>'message_id'=quoted_message_id::text and item.value->>'body'=quoted_message
+  ) then raise exception 'valid quotes and punctuation did not survive message roundtrip'; end if;
+  for counter in 1..4 loop
     perform public.podmena_social_action(owner_token,'send_message',jsonb_build_object(
       'thread_id',chat_id,'body','Текст проверки '||counter,'request_id',gen_random_uuid()));
   end loop;
@@ -139,6 +153,35 @@ begin
     perform public.podmena_social_action(outsider_token,'request_contact',jsonb_build_object('catalog_id',catalog_id));
     raise exception 'old catalog link bypassed opt out';
   exception when sqlstate 'PT404' then null; end;
+
+  perform public.podmena_social_action(reject_worker_token,'save_settings','{"visible":true}');
+  res := public.podmena_social_action(outsider_token,'catalog','{}');
+  if jsonb_array_length(res->'items') is distinct from 1 then raise exception 'unexpected rejection test catalog'; end if;
+  reject_catalog_id := (res->'items'->0->>'catalog_id')::uuid;
+  perform public.podmena_social_action(outsider_token,'request_contact',jsonb_build_object('catalog_id',reject_catalog_id));
+  res := public.podmena_social_action(reject_worker_token,'connections','{}');
+  reject_contact_id := (res->'items'->0->>'request_id')::uuid;
+  perform public.podmena_social_action(reject_worker_token,'decide_contact',
+    jsonb_build_object('request_id',reject_contact_id,'decision','reject'));
+  perform public.podmena_social_action(reject_worker_token,'decide_contact',
+    jsonb_build_object('request_id',reject_contact_id,'decision','reject'));
+  res := public.podmena_social_action(outsider_token,'connections','{}');
+  if jsonb_array_length(res->'items') is distinct from 1
+    or res->'items'->0->>'status' is distinct from 'rejected'
+    or res->'items'->0->>'thread_id' is not null then raise exception 'rejection did not persist without a chat'; end if;
+  res := public.podmena_social_action(outsider_token,'threads','{}');
+  if jsonb_array_length(res->'items') is distinct from 0 then raise exception 'sender got a chat after rejection'; end if;
+  res := public.podmena_social_action(reject_worker_token,'threads','{}');
+  if jsonb_array_length(res->'items') is distinct from 0 then raise exception 'recipient got a chat after rejection'; end if;
+  begin
+    perform public.podmena_social_action(outsider_token,'request_contact',jsonb_build_object('catalog_id',reject_catalog_id));
+    raise exception 'sender bypassed refusal via another request';
+  exception when sqlstate 'PT409' then null; end;
+  begin
+    perform public.podmena_social_action(reject_worker_token,'decide_contact',
+      jsonb_build_object('request_id',reject_contact_id,'decision','accept'));
+    raise exception 'stale accept revived rejected contact';
+  exception when sqlstate 'PT409' then null; end;
 
   insert into podmena.shifts(manager_id,platform,city,district,pickup_point,starts_at,ends_at,pay_rubles) values
     (outsider_id,'ozon','СПб','Центральный','ПВЗ тест',now()+interval '1 day',now()+interval '2 days',0) returning id into shift_id;

@@ -249,3 +249,19 @@ body {
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
 }
+
+@media (prefers-color-scheme: dark) {
+  body.pilot-help {
+    color-scheme: dark;
+    --bg: #101c18;
+    --card: #182b23;
+    --ink: #eaf6ed;
+    --line: #456754;
+    --amber: #3b311c;
+    --pilot-focus: #97ccff;
+    background: var(--bg);
+    color: var(--ink);
+  }
+  .pilot-help :is(.pilot-help-link, .pilot-help-nav a) { color: #a4f5c5; }
+  .pilot-help .pilot-draft { color: #f8dca8; }
+}

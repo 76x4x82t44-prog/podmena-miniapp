@@ -1,72 +1,164 @@
-/* ПОДМЕНА · доступное форматирование дат для Telegram Mini App.
- * Время смены показывается в её часовом поясе; технические GMT/UTC не выводятся. */
+/* Форматирование дат без зависимости от часового пояса устройства. */
 (function (root) {
   'use strict';
   const DEFAULT_ZONE = 'Europe/Moscow';
-  const locale = 'ru-RU';
-  const zones = new Map();
-  function zoneOf(zone) {
-    const candidate = typeof zone === 'string' && zone ? zone : DEFAULT_ZONE;
-    if (!zones.has(candidate)) {
-      try { new Intl.DateTimeFormat(locale, { timeZone: candidate }); zones.set(candidate, candidate); }
-      catch { zones.set(candidate, DEFAULT_ZONE); }
+  const LOCALE = 'ru-RU';
+  const DAY_MS = 86400000;
+  const MINUTE_MS = 60000;
+  const relativeDays = { '-1': 'Вчера', 0: 'Сегодня', 1: 'Завтра' };
+  const formatters = new Map();
+  const installed = new WeakMap();
+  const isoDate = /^(\d{4})-(\d{2})-(\d{2})$/;
+  const isoInstant = /^(\d{4}-\d{2}-\d{2})T(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d{1,9})?)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/;
+
+  function calendarDate(value) {
+    if (typeof value !== 'string') return null;
+    const match = isoDate.exec(value);
+    if (!match || +match[1] < 1969) return null;
+    const date = new Date(Date.UTC(+match[1], +match[2] - 1, +match[3]));
+    return date.toISOString().slice(0, 10) === value ? date : null;
+  }
+
+  function instant(value) {
+    let time;
+    if (typeof value === 'string') {
+      const match = isoInstant.exec(value);
+      if (!match || !calendarDate(match[1])) return null;
+      time = Date.parse(value);
+    } else if (value instanceof Date) {
+      time = value.getTime();
+    } else if (typeof value === 'number') {
+      time = value;
     }
-    return zones.get(candidate);
+    if (!Number.isFinite(time) || time < 0 || time >= Date.UTC(10000, 0, 1)) return null;
+    return new Date(time);
   }
-  function validDate(value) {
-    const date = value instanceof Date ? value : new Date(value);
-    return Number.isFinite(date.getTime()) ? date : null;
-  }
-  function fields(date, zone) {
-    const parts = new Intl.DateTimeFormat(locale, {
-      timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit',
-      hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
-    }).formatToParts(date);
-    return Object.fromEntries(parts.filter(part => part.type !== 'literal').map(part => [part.type, part.value]));
-  }
-  function dayIndex(data) { return Date.UTC(+data.year, +data.month - 1, +data.day) / 86400000; }
-  function dayTitle(date, zone, now, options = {}) {
-    const dateFields = fields(date, zone);
-    const today = fields(now, zone);
-    const difference = dayIndex(dateFields) - dayIndex(today);
-    if (options.relative !== false && difference >= -1 && difference <= 2) {
-      return { '-1': 'Вчера', 0: 'Сегодня', 1: 'Завтра', 2: 'Послезавтра' }[difference];
+
+  function formatter(zone) {
+    // Exclude fixed offset strings, which some Intl implementations accept.
+    if (typeof zone !== 'string' || !/^[A-Za-z][A-Za-z0-9_+-]*(?:\/[A-Za-z0-9_+-]+)*$/.test(zone)) return null;
+    if (formatters.has(zone)) return formatters.get(zone);
+    try {
+      const format = new Intl.DateTimeFormat(LOCALE, {
+        timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+      });
+      formatters.set(zone, format);
+      return format;
+    } catch {
+      return null;
     }
-    const includeYear = dateFields.year !== today.year;
-    return new Intl.DateTimeFormat(locale, {
-      timeZone: zone, day: 'numeric', month: options.compact ? 'short' : 'long',
-      ...(includeYear ? { year: 'numeric' } : {})
-    }).format(date);
   }
-  function clock(data) { return `${data.hour}:${data.minute}`; }
+
+  function localFields(date, format) {
+    const fields = Object.fromEntries(format.formatToParts(date)
+      .filter(part => part.type !== 'literal').map(part => [part.type, part.value]));
+    return {
+      day: Date.UTC(+fields.year, +fields.month - 1, +fields.day) / DAY_MS,
+      year: +fields.year,
+      hour: +fields.hour,
+      minute: +fields.minute
+    };
+  }
+
+  const months = {
+    long: new Intl.DateTimeFormat(LOCALE, { timeZone: 'UTC', day: 'numeric', month: 'long' }),
+    short: new Intl.DateTimeFormat(LOCALE, { timeZone: 'UTC', day: 'numeric', month: 'short' })
+  };
+
+  function dayLabel(day, today, { compact = false, relative = true } = {}) {
+    const label = relative && relativeDays[day.day - today.day];
+    if (label) return label;
+    const date = months[compact ? 'short' : 'long'].format(new Date(day.day * DAY_MS));
+    return day.year === today.year ? date : `${date} ${day.year}`;
+  }
+
+  function timeLabel({ hour, minute }) {
+    return `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
+  }
+
   function formatShiftRange(startValue, endValue, timeZone, opts = {}) {
-    const start = validDate(startValue);
-    const end = validDate(endValue);
-    if (!start || !end || end <= start) return 'Время смены не указано';
-    const zone = zoneOf(timeZone);
-    const now = validDate(opts.now) || new Date();
-    const a = fields(start, zone);
-    const b = fields(end, zone);
-    const sameDay = dayIndex(a) === dayIndex(b);
-    const startTitle = dayTitle(start, zone, now);
-    return sameDay
-      ? `${startTitle}, ${clock(a)}–${clock(b)}`
-      : `${startTitle}, ${clock(a)} — ${dayTitle(end, zone, now)}, ${clock(b)}`;
+    const start = instant(startValue);
+    const end = instant(endValue);
+    const format = formatter(timeZone);
+    if (!start || !end || end <= start || !format) return 'Время смены не указано';
+
+    const today = localFields(instant(opts.now) ?? new Date(), format);
+    const a = localFields(start, format);
+    const b = localFields(end, format);
+    const range = a.day === b.day
+      ? `${dayLabel(a, today)}, ${timeLabel(a)}–${timeLabel(b)}`
+      : `${dayLabel(a, today)}, ${timeLabel(a)} — ${dayLabel(b, today).toLocaleLowerCase(LOCALE)}, ${timeLabel(b)}`;
+
+    const calendarMinutes = (b.day - a.day) * 1440 + (b.hour - a.hour) * 60 + b.minute - a.minute;
+    const elapsedMinutes = Math.floor(end.getTime() / MINUTE_MS) - Math.floor(start.getTime() / MINUTE_MS);
+    return calendarMinutes === elapsedMinutes ? range : `${range} (с переводом часов)`;
   }
+
   function formatEventDate(value, opts = {}) {
-    const date = validDate(value);
-    if (!date) return 'Дата не указана';
-    const zone = zoneOf(opts.timeZone);
-    const now = validDate(opts.now) || new Date();
-    const title = dayTitle(date, zone, now, { compact: opts.compact, relative: opts.relative });
-    const time = clock(fields(date, zone));
-    return opts.compact ? `${title}, ${time}` : `${title} в ${time}`;
+    const date = instant(value);
+    const format = formatter(opts.timeZone ?? DEFAULT_ZONE);
+    if (!date || !format) return 'Дата не указана';
+    const today = localFields(instant(opts.now) ?? new Date(), format);
+    const fields = localFields(date, format);
+    return `${dayLabel(fields, today, opts)}${opts.compact ? ', ' : ' в '}${timeLabel(fields)}`;
   }
+
+  function formatCalendarDate(value, opts = {}) {
+    const date = calendarDate(value);
+    const format = formatter(opts.timeZone ?? DEFAULT_ZONE);
+    if (!date || !format) return 'Дата не указана';
+    return dayLabel({ day: date.getTime() / DAY_MS, year: date.getUTCFullYear() },
+      localFields(instant(opts.now) ?? new Date(), format), opts);
+  }
+
   function formatDemoDay(offset = 0, opts = {}) {
-    const zone = zoneOf(opts.timeZone);
-    const base = validDate(opts.now) || new Date();
-    const target = new Date(base.getTime() + offset * 86400000);
-    return dayTitle(target, zone, base);
+    const format = formatter(opts.timeZone ?? DEFAULT_ZONE);
+    if (!Number.isSafeInteger(offset) || !format) return 'Дата не указана';
+    const today = localFields(instant(opts.now) ?? new Date(), format);
+    const target = new Date((today.day + offset) * DAY_MS);
+    if (!Number.isFinite(target.getTime())) return 'Дата не указана';
+    return offset === 2 ? 'Послезавтра' : dayLabel({
+      day: target.getTime() / DAY_MS, year: target.getUTCFullYear()
+    }, today);
   }
-  root.PodmenaDates = Object.freeze({ formatShiftRange, formatEventDate, formatDemoDay });
+
+  function refreshDateLabels(container, { now = new Date() } = {}) {
+    for (const element of container.querySelectorAll('[data-podmena-date]')) {
+      const { podmenaDate, at, startsAt, endsAt, timeZone, compact, dayOffset } = element.dataset;
+      let label;
+      if (podmenaDate === 'shift') label = formatShiftRange(startsAt, endsAt, timeZone, { now });
+      else if (podmenaDate === 'event') label = formatEventDate(at, { now, timeZone, compact: compact === 'true' });
+      else if (podmenaDate === 'demo') label = formatDemoDay(Number(dayOffset), { now, timeZone });
+      else continue;
+      if (element.textContent !== label) element.textContent = label;
+    }
+  }
+
+  function installCalendarRefresh(document) {
+    if (installed.has(document)) return installed.get(document);
+    let timer;
+    function update() {
+      root.clearTimeout(timer);
+      if (document.hidden) return;
+      refreshDateLabels(document);
+      // Offsets of supported contemporary IANA zones change day on a minute boundary.
+      timer = root.setTimeout(update, MINUTE_MS - Date.now() % MINUTE_MS + 50);
+    }
+    document.addEventListener('visibilitychange', update);
+    root.addEventListener('pageshow', update);
+    function stop() {
+      root.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', update);
+      root.removeEventListener('pageshow', update);
+      installed.delete(document);
+    }
+    installed.set(document, stop);
+    update();
+    return stop;
+  }
+
+  root.PodmenaDates = Object.freeze({
+    formatShiftRange, formatEventDate, formatCalendarDate, formatDemoDay, refreshDateLabels, installCalendarRefresh
+  });
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -356,7 +356,7 @@ function createSocialBoard({ getMode, showPage, toast }) {
       bubble.append(element('p', 'pilot-text', item.body));
       const stamp = new Date(item.created_at);
       if (Number.isFinite(stamp.valueOf())) {
-        const time = element('time', 'small', stamp.toLocaleString('ru-RU', { dateStyle: 'short', timeStyle: 'short' }));
+        const time = element('time', 'small', window.PodmenaDates.formatEventDate(item.created_at, {compact:true}));
         time.dateTime = stamp.toISOString();
         bubble.append(time);
       }

@@ -112,14 +112,12 @@ function createShiftBoard({ getMode, showPage, escapeHtml, toast }) {
   }
 
   function dateTime(shift) {
-    const options = { timeZone: shift.time_zone, day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZoneName: 'short' };
-    const format = new Intl.DateTimeFormat('ru-RU', options);
-    return `${format.format(new Date(shift.starts_at))} — ${format.format(new Date(shift.ends_at))}`;
+    return window.PodmenaDates.formatShiftRange(shift.starts_at, shift.ends_at, shift.time_zone);
   }
 
   function historyLine(label, date, reason) {
     if (!date) return '';
-    const time = new Date(date).toLocaleString('ru-RU', { dateStyle: 'short', timeStyle: 'short' });
+    const time = window.PodmenaDates.formatEventDate(date);
     return `<p class="small">${escapeHtml(label)} · ${escapeHtml(time)}${reason ? ` · ${escapeHtml(reason)}` : ''}</p>`;
   }
 
@@ -183,7 +181,7 @@ function createShiftBoard({ getMode, showPage, escapeHtml, toast }) {
     const duration = history ? `${Math.floor(shift.minutes / 60)} ч ${shift.minutes % 60} мин` : '';
     return `<article class="card shift-card">
       <div class="between"><span class="platform">${escapeHtml(platforms[shift.platform])}</span><span class="tag">${escapeHtml(status)}</span></div>
-      <div class="name" style="margin-top:8px">${escapeHtml(dateTime(shift))}</div>
+      <div class="name shift-date" style="margin-top:8px">${escapeHtml(dateTime(shift))}</div>
       <div class="details">${escapeHtml(shift.city)} · ${escapeHtml(shift.district)} · ${escapeHtml(shift.pickup_point)}</div>
       ${history ? `<div class="details">Продолжительность · ${escapeHtml(duration)}</div><div class="small">Согласованная оплата</div>` : ''}
       <div class="price">${escapeHtml(Number(shift.pay_rubles).toLocaleString('ru-RU'))} ₽</div>

@@ -7,7 +7,7 @@ const { chromium } = require('playwright');
 
 const root = resolve(__dirname, '../telegram-test');
 const assetTypes = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript' };
-const assets = new Set(['index.html', 'help.html', 'pilot.css', 'shifts.js', 'social.js', 'analytics.js']);
+const assets = new Set(['index.html', 'help.html', 'pilot.css', 'shifts.js', 'social.js', 'analytics.js', 'dates.js', 'release.css']);
 
 async function serve() {
   const server = createServer(async (request, response) => {

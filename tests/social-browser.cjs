@@ -142,8 +142,14 @@ async function run() {
     await authed.getByRole('button', { name: 'Принять запрос' }).click();
     await authed.locator('#pilotChatHistory').getByText(malicious, { exact: true }).waitFor();
     assert.equal(await authed.evaluate(() => window.injected), undefined);
+    assert.equal(await authed.evaluate(() => document.activeElement.id), 'pilotPeer');
     const composer = authed.getByLabel('Сообщение', { exact: true });
     await composer.fill('Текст повторной отправки');
+    await authed.evaluate(() => window.PodmenaDates.refreshDateLabels(document, { now: '2026-09-01T12:00:00Z' }));
+    await authed.locator('#pilotChatHistory [data-podmena-date]').filter({ hasText: 'Сегодня, 13:00' }).waitFor();
+    await authed.evaluate(() => window.PodmenaDates.refreshDateLabels(document, { now: '2026-09-01T21:00:01Z' }));
+    await authed.locator('#pilotChatHistory [data-podmena-date]').filter({ hasText: 'Вчера, 13:00' }).waitFor();
+    assert.equal(await composer.inputValue(), 'Текст повторной отправки');
     await authed.getByRole('button', { name: 'Отправить' }).click();
     await authed.getByText('Сервис временно недоступен. Попробуйте ещё раз.', { exact: true }).waitFor();
     assert.equal(await composer.inputValue(), 'Текст повторной отправки');
@@ -160,11 +166,20 @@ async function run() {
     await authed.getByRole('button', { name: 'Пожаловаться', exact: true }).click();
     await authed.getByLabel('Причина жалобы').fill('Тестовая жалоба');
     await authed.getByRole('button', { name: 'Отправить жалобу' }).click();
-    await authed.getByText('Жалоба отправлена.', { exact: true }).waitFor();
+    await authed.locator('#toastAnnouncement').filter({ hasText: 'Жалоба отправлена.' }).waitFor();
     await authed.getByRole('button', { name: /Смены/ }).click();
     await authed.getByRole('button', { name: 'Написать по смене', exact: true }).click();
     await authed.locator('#pilotChatHistory').getByText(malicious, { exact: true }).waitFor();
-    assert.ok(await authed.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    const layout = await authed.evaluate(() => ({
+      viewport: innerWidth,
+      width: document.documentElement.scrollWidth,
+      overflow: Array.from(document.querySelectorAll('body *')).flatMap(node => {
+        const bounds = node.getBoundingClientRect();
+        return bounds.width && bounds.right > innerWidth + 0.5
+          ? [{ id: node.id, tag: node.tagName, right: bounds.right }] : [];
+      }).slice(0, 20)
+    }));
+    assert.ok(layout.width <= layout.viewport, JSON.stringify(layout));
 
     expired = true;
     await authed.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));

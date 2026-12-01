@@ -14,9 +14,24 @@ jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: podmena_release_test
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -U postgres -d podmena_release_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
         with:
           node-version: '24'
           cache: npm
@@ -24,3 +39,6 @@ jobs:
       - run: npm ci --prefix tests
       - run: npx --prefix tests playwright install --with-deps chromium
       - run: npm test --prefix tests
+      - run: npm run test:concurrency --prefix tests
+        env:
+          PODMENA_RELEASE_TEST_PG_URL: postgresql://postgres@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/podmena_release_test

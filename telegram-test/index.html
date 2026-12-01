@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="podmena-supabase-url" content="https://regmhcxtnrsmauwlrffr.supabase.co">
-<meta name="theme-color" content="#10251e"><script src="https://telegram.org/js/telegram-web-app.js?65"></script><title>Подмена — демо MVP</title>
+<meta name="theme-color" content="#10251e"><script src="https://telegram.org/js/telegram-web-app.js?65"></script><title>ПОДМЕНА — смены и сотрудники ПВЗ</title>
 <style>
 :root{--bg:#f4f7f5;--card:#fff;--ink:#17251e;--muted:#718078;--green:#087b51;--green2:#e7f4ed;--line:#e5ece7;--amber:#fff4d9;--shadow:0 8px 28px #163b2910}*{box-sizing:border-box}body{margin:0;background:var(--bg);font:15px/1.45 Inter,system-ui,-apple-system,Segoe UI,sans-serif;color:var(--ink)}button,input,select,textarea{font:inherit}button{cursor:pointer}.app{max-width:520px;margin:auto;min-height:100vh;padding-bottom:86px}.top{background:#10251e;color:white;padding:22px 18px 20px;border-radius:0 0 24px 24px}.brand{display:flex;align-items:center;gap:10px;font-weight:850;font-size:20px;letter-spacing:.3px}.logo{height:36px;width:36px;border-radius:12px;background:#16a36b;display:grid;place-items:center;font-size:21px}.sub{color:#b9cfc3;font-size:12px;margin-top:3px}.hero{font-size:25px;line-height:1.12;font-weight:800;margin:22px 0 8px;max-width:360px}.hero-sub{color:#c5d8ce;font-size:13px}.city{margin-top:18px;background:#1b392e;padding:11px 13px;border-radius:12px;display:flex;justify-content:space-between;color:#e7f1eb;font-size:13px}.content{padding:18px}.switch{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:18px}.switch button{border:1px solid var(--line);background:white;padding:13px 8px;border-radius:14px;font-weight:750;color:var(--ink)}.switch button.active{background:var(--green);border-color:var(--green);color:white}.section-head{display:flex;justify-content:space-between;align-items:center;margin:20px 0 11px}.section-head h2{font-size:17px;margin:0}.muted{color:var(--muted);font-size:12px}.card{background:var(--card);border:1px solid var(--line);border-radius:17px;padding:14px;margin-bottom:11px;box-shadow:var(--shadow)}.row{display:flex;align-items:center;gap:10px}.between{display:flex;align-items:center;justify-content:space-between;gap:10px}.tag{font-size:11px;font-weight:750;border-radius:999px;padding:5px 8px;background:var(--green2);color:var(--green);white-space:nowrap}.tag.orange{background:var(--amber);color:#986700}.platform{font-size:12px;font-weight:800}.avatar{height:42px;width:42px;flex:0 0 42px;border-radius:50%;display:grid;place-items:center;background:#dff0e6;color:#087b51;font-weight:800}.name{font-weight:750}.rating{font-size:12px;color:#a66b00}.details{display:flex;flex-wrap:wrap;gap:7px;color:var(--muted);font-size:12px;margin:10px 0}.price{font-size:20px;font-weight:850;color:var(--green)}.btn{border:0;border-radius:12px;padding:11px 14px;background:var(--green);color:white;font-weight:750}.btn.secondary{background:#edf4ef;color:#176444}.btn.ghost{background:white;color:var(--green);border:1px solid var(--line)}.btn.full{width:100%}.filters{display:flex;gap:8px;overflow:auto;padding-bottom:5px}.filters select{border:1px solid var(--line);border-radius:10px;background:white;padding:9px;color:#3d5146;min-width:0}.tabs{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(520px,100%);background:#ffffffed;backdrop-filter:blur(12px);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding:9px 5px calc(9px + env(safe-area-inset-bottom));z-index:5}.tab{border:0;background:none;color:#7b8981;font-size:10px;display:grid;justify-items:center;gap:4px}.tab b{font-size:19px;font-weight:500}.tab.active{color:var(--green);font-weight:800}.page{display:none}.page.active{display:block}.field{display:grid;gap:5px;margin:12px 0}.field label{font-size:12px;font-weight:750;color:#53635a}.field input,.field select,.field textarea{width:100%;border:1px solid var(--line);border-radius:11px;padding:11px;background:white;color:var(--ink)}.field textarea{min-height:72px;resize:vertical}.notice{background:#fff7e5;border:1px solid #f1dfb4;color:#745514;padding:11px;border-radius:12px;font-size:12px;margin:10px 0}.empty{text-align:center;padding:26px 12px;color:var(--muted)}.profile-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.stat{background:#f4f8f5;border-radius:12px;padding:11px;text-align:center}.stat strong{display:block;font-size:18px}.stat span{font-size:10px;color:var(--muted)}.toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#17372b;color:white;padding:11px 16px;border-radius:12px;box-shadow:var(--shadow);display:none;z-index:10;font-size:13px;max-width:90%}.small{font-size:11px;color:var(--muted)}.mode-note{margin:-7px 0 12px;color:var(--muted);font-size:12px}.visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}.filters select{flex:1;max-width:50%}.card .btn{flex-shrink:0}@media(max-width:350px){.between{flex-wrap:wrap}.filters{flex-wrap:wrap}.filters select{max-width:100%}}
 #profilePage{padding-bottom:env(safe-area-inset-bottom)}
@@ -38,15 +38,29 @@ button:disabled{opacity:.6;cursor:default}
 #shiftActionDialog select{font-size:16px}
 #liveShifts .switch{grid-template-columns:repeat(3,minmax(0,1fr))}
 </style>
-<link rel="stylesheet" href="pilot.css">
+<link rel="stylesheet" href="pilot.css?v=20261201b">
+<link rel="stylesheet" href="release.css?v=20261201b">
+<script src="viewport.js?v=20261201b" defer></script>
 </head><body><div class="app">
-<header class="top"><div class="brand"><div class="logo">↔</div> ПОДМЕНА</div><div class="sub">Смены и сотрудники ПВЗ в Санкт-Петербурге</div><div class="hero">Найди смену.<br>Найди надёжную замену.</div><div class="hero-sub">Ozon · Wildberries · Яндекс Маркет</div><div class="city"><span>⌖ Санкт-Петербург</span><span>Город запуска　⌄</span></div></header>
+<svg class="ui-symbols" aria-hidden="true" width="0" height="0">
+  <symbol id="ui-exchange" viewBox="0 0 24 24"><path d="M3 12h18M8 7l-5 5 5 5m8-10 5 5-5 5"/></symbol>
+  <symbol id="ui-pin" viewBox="0 0 24 24"><path d="M19 10c0 5-7 10-7 10s-7-5-7-10a7 7 0 0 1 14 0Z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+  <symbol id="ui-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></symbol>
+  <symbol id="ui-person" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></symbol>
+</svg>
+<header class="top">
+  <div class="brand"><div class="logo"><svg class="ui-icon" aria-hidden="true"><use href="#ui-exchange"/></svg></div> ПОДМЕНА</div>
+  <div class="sub">Смены и сотрудники ПВЗ</div>
+  <h1 id="modeHeadline" class="hero">Найди смену рядом</h1>
+  <div class="hero-sub">Ozon · Wildberries · Яндекс Маркет</div>
+  <div class="city"><span><svg class="ui-icon" aria-hidden="true"><use href="#ui-pin"/></svg> Санкт-Петербург</span><span>Город запуска</span></div>
+</header>
 <main class="content">
 <div id="telegramEntry" class="notice">
   <p id="telegramStatus" role="status">Деморежим. Для входа откройте «ПОДМЕНУ» через бота в Telegram.</p>
   <button id="telegramRetry" class="btn ghost" type="button" hidden>Повторить</button>
 </div>
-<div class="switch" role="group" aria-label="Режим поиска"><button id="workerMode" class="active" aria-pressed="true" onclick="setMode('worker')">⌕　Ищу смену</button><button id="managerMode" aria-pressed="false" onclick="setMode('manager')">♙　Ищу замену</button></div><p class="mode-note" id="modeNote">Найдите подходящую подработку в ПВЗ.</p>
+<div class="switch" role="group" aria-label="Режим поиска"><button id="workerMode" class="active" aria-pressed="true" onclick="setMode('worker')"><svg class="ui-icon" aria-hidden="true"><use href="#ui-search"/></svg> Ищу смену</button><button id="managerMode" aria-pressed="false" onclick="setMode('manager')"><svg class="ui-icon" aria-hidden="true"><use href="#ui-person"/></svg> Ищу замену</button></div><p class="mode-note" id="modeNote">Найдите подходящую подработку в ПВЗ.</p>
 <section id="homePage" class="page active">
 <div class="section-head"><h2 id="homeTitle">Подходящие смены</h2><span id="homeDataLabel" class="muted">Демо-данные</span></div>
 <div id="demoListings">
@@ -137,15 +151,16 @@ button:disabled{opacity:.6;cursor:default}
     <div id="pilotConversation" class="card pilot-panel" hidden>
       <div class="pilot-toolbar">
         <button id="pilotBackToChats" class="btn ghost" type="button">К диалогам</button>
+        <button id="pilotRetryThread" class="btn ghost" type="button" hidden>Повторить загрузку</button>
         <button id="pilotBlock" class="btn ghost" type="button" hidden>Заблокировать</button>
         <button id="pilotReportThread" class="btn ghost" type="button">Пожаловаться</button>
       </div>
-      <h3 id="pilotPeer"></h3>
+      <h3 id="pilotPeer" tabindex="-1"></h3>
       <button id="pilotOlder" class="btn ghost" type="button" hidden>Ранние сообщения</button>
       <div id="pilotChatHistory" class="pilot-chat-history pilot-stack" role="log" aria-label="История чата"></div>
       <p id="pilotChatStatus" class="pilot-status" role="status"></p>
       <form id="pilotComposer">
-        <div class="field"><label for="pilotMessage">Сообщение</label><textarea id="pilotMessage" maxlength="2000" rows="3" required disabled></textarea></div>
+        <div class="field"><label for="pilotMessage">Сообщение</label><textarea id="pilotMessage" maxlength="2000" enterkeyhint="send" rows="3" required disabled></textarea></div>
         <button id="pilotSend" class="btn full" type="submit" disabled>Отправить</button>
       </form>
     </div>
@@ -250,17 +265,17 @@ button:disabled{opacity:.6;cursor:default}
       <div class="field"><label for="newCity">Город</label><input id="newCity" maxlength="80" required></div>
       <div class="field"><label for="newLiveDistrict">Район</label><input id="newLiveDistrict" maxlength="100" required></div>
       <div class="field"><label for="newZone">Часовой пояс ПВЗ</label><select id="newZone">
-        <option value="Europe/Kaliningrad">Калининград · UTC+2</option>
-        <option value="Europe/Moscow" selected>Москва, Санкт-Петербург · UTC+3</option>
-        <option value="Europe/Samara">Самара · UTC+4</option>
-        <option value="Asia/Yekaterinburg">Екатеринбург · UTC+5</option>
-        <option value="Asia/Omsk">Омск · UTC+6</option>
-        <option value="Asia/Novosibirsk">Новосибирск, Красноярск · UTC+7</option>
-        <option value="Asia/Irkutsk">Иркутск · UTC+8</option>
-        <option value="Asia/Yakutsk">Якутск · UTC+9</option>
-        <option value="Asia/Vladivostok">Владивосток · UTC+10</option>
-        <option value="Asia/Magadan">Магадан · UTC+11</option>
-        <option value="Asia/Kamchatka">Камчатка · UTC+12</option>
+        <option value="Europe/Kaliningrad">Калининградское время</option>
+        <option value="Europe/Moscow" selected>Москва и Санкт-Петербург</option>
+        <option value="Europe/Samara">Самарское время</option>
+        <option value="Asia/Yekaterinburg">Екатеринбургское время</option>
+        <option value="Asia/Omsk">Омское время</option>
+        <option value="Asia/Novosibirsk">Новосибирск и Красноярск</option>
+        <option value="Asia/Irkutsk">Иркутское время</option>
+        <option value="Asia/Yakutsk">Якутское время</option>
+        <option value="Asia/Vladivostok">Владивостокское время</option>
+        <option value="Asia/Magadan">Магаданское время</option>
+        <option value="Asia/Kamchatka">Камчатское время</option>
       </select></div>
     </fieldset>
     <div class="field"><label for="newAddress">Адрес ПВЗ</label><input id="newAddress" maxlength="160" placeholder="Например, Московский проспект, 10" required></div>
@@ -310,13 +325,13 @@ button:disabled{opacity:.6;cursor:default}
   </form>
 </dialog>
 </main>
-<nav class="tabs"><button class="tab active" data-page="homePage" onclick="showPage('homePage',this)"><b>⌂</b>Главная</button><button class="tab" data-page="searchPage" onclick="showPage('searchPage',this)"><b>⌕</b>Поиск</button><button class="tab" data-page="shiftsPage" onclick="showPage('shiftsPage',this)"><b>▦</b>Смены</button><button class="tab" data-page="messagesPage" onclick="showPage('messagesPage',this)"><b>☏</b><span>Чаты <span id="pilotUnreadBadge" class="pilot-badge" aria-label="Есть непрочитанные сообщения" hidden>●</span></span></button><button class="tab" data-page="profilePage" onclick="showPage('profilePage',this)"><b>♙</b>Профиль</button></nav><div class="toast" id="toast"></div>
-</div><script src="social.js?v=pilot1"></script><script src="shifts.js?v=pilot1"></script><script>
+<nav class="tabs" aria-label="Разделы приложения"><button type="button" class="tab active" data-page="homePage" aria-current="page" aria-label="Главная" onclick="showPage('homePage',this)"><svg class="tab-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><span>Главная</span></button><button type="button" class="tab" data-page="searchPage" aria-label="Поиск" onclick="showPage('searchPage',this)"><svg class="tab-icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4 4"/></svg><span>Поиск</span></button><button type="button" class="tab" data-page="shiftsPage" aria-label="Смены" onclick="showPage('shiftsPage',this)"><svg class="tab-icon" aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-14 4h3m4 0h3m-10 4h3"/></svg><span>Смены</span></button><button type="button" class="tab" data-page="messagesPage" aria-label="Чаты" onclick="showPage('messagesPage',this)"><svg class="tab-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M21 11a8 8 0 0 1-8 8 9 9 0 0 1-4-.8L3 21l1.8-5.3A8 8 0 1 1 21 11Z"/></svg><span>Чаты <span id="pilotUnreadBadge" class="pilot-badge" aria-label="Есть непрочитанные сообщения" hidden>●</span></span></button><button type="button" class="tab" data-page="profilePage" aria-label="Профиль" onclick="showPage('profilePage',this)"><svg class="tab-icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg><span>Профиль</span></button></nav><div class="toast" id="toast" aria-hidden="true"></div><div id="toastAnnouncement" class="visually-hidden" role="status"></div>
+</div><script src="dates.js?v=20261201b"></script><script src="social.js?v=20261201b"></script><script src="shifts.js?v=20261201b"></script><script>
 const hasTelegramInitData = typeof window.Telegram?.WebApp?.initData === 'string' &&
   Boolean(window.Telegram.WebApp.initData);
 let mode='worker';
 let custom=[]; // Демо-заявки хранятся только до обновления страницы.
-const seed=[{platform:'Ozon',district:'Приморский',address:'Комендантский проспект, пример',date:'Сегодня',time:'09:00–21:00',price:3200,tag:'Срочно',note:'Опыт приветствуется'},{platform:'Wildberries',district:'Московский',address:'Московский проспект, пример',date:'Завтра',time:'10:00–22:00',price:2800,tag:'Новая',note:'Нужен опыт работы с WB'},{platform:'Яндекс Маркет',district:'Центральный',address:'Лиговский проспект, пример',date:'22 ноября',time:'08:00–20:00',price:3000,tag:'Новая',note:'Обучение на месте'}];
+const seed=[{platform:'Ozon',district:'Приморский',address:'Комендантский проспект, пример',dayOffset:0,date:'Сегодня',time:'09:00–21:00',price:3200,tag:'Срочно',note:'Опыт приветствуется'},{platform:'Wildberries',district:'Московский',address:'Московский проспект, пример',dayOffset:1,date:'Завтра',time:'10:00–22:00',price:2800,tag:'Новая',note:'Нужен опыт работы с WB'},{platform:'Яндекс Маркет',district:'Центральный',address:'Лиговский проспект, пример',dayOffset:2,date:'Послезавтра',time:'08:00–20:00',price:3000,tag:'Новая',note:'Обучение на месте'}];
 const demoPeople=[{name:'Михаил',platform:'Ozon',experience:'2 года',district:'Приморский',rating:'4.9',shifts:'32 смены'},{name:'Анна',platform:'Wildberries',experience:'1,5 года',district:'Московский',rating:'4.8',shifts:'19 смен'},{name:'Дмитрий',platform:'Яндекс Маркет',experience:'3 года',district:'Центральный',rating:'5.0',shifts:'41 смена'}];
 // Весь динамический текст экранируется, чтобы ввод в форме не превращался в HTML.
 function escapeHtml(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
@@ -325,6 +340,7 @@ function setMode(next){
   if(next!=='worker'&&next!=='manager')return;
   mode=next;
   const worker=mode==='worker';
+  document.getElementById('modeHeadline').textContent = worker ? 'Найди смену рядом' : 'Найди надёжную замену';
   document.getElementById('workerMode').classList.toggle('active',worker);
   document.getElementById('managerMode').classList.toggle('active',!worker);
   document.getElementById('workerMode').setAttribute('aria-pressed',String(worker));
@@ -352,9 +368,12 @@ function renderHome(){
 function renderListings(){
   const platform=document.getElementById('platformFilter').value,district=document.getElementById('districtFilter').value;
   const listings=[...custom,...seed].filter(item=>passesFilters(item,platform,district));
-  document.getElementById('listings').innerHTML=listings.map(item=>`<article class="card"><div class="between"><span class="platform">${escapeHtml(item.platform)}</span><span class="tag ${item.tag==='Срочно'?'orange':''}">${escapeHtml(item.tag)}</span></div><div class="name" style="margin-top:8px">${escapeHtml(item.date)} · ${escapeHtml(item.time)}</div><div class="details"><span>⌖ ${escapeHtml(item.district)} район</span><span>• ${escapeHtml(item.address)}</span></div><div class="between"><div><div class="price">${Number(item.price).toLocaleString('ru-RU')} ₽</div><div class="muted">за смену</div></div><button class="btn secondary" onclick="toast('Демо: отклик будет доступен после подключения backend')">Откликнуться</button></div><div class="small" style="margin-top:9px">${escapeHtml(item.note)}</div></article>`).join('')||'<div class="card empty">По выбранным фильтрам смен пока нет.</div>';
+  const dateLabel = item => Number.isInteger(item.dayOffset)
+    ? `<span data-podmena-date="demo" data-day-offset="${item.dayOffset}">${escapeHtml(window.PodmenaDates?.formatDemoDay(item.dayOffset) ?? item.date)}</span>`
+    : escapeHtml(item.date);
+  document.getElementById('listings').innerHTML=listings.map(item=>`<article class="card"><div class="between"><span class="platform">${escapeHtml(item.platform)}</span><span class="tag ${item.tag==='Срочно'?'orange':''}">${escapeHtml(item.tag)}</span></div><div class="name" style="margin-top:8px">${dateLabel(item)}, ${escapeHtml(item.time)}</div><div class="details"><span><svg class="ui-icon" aria-hidden="true"><use href="#ui-pin"/></svg> ${escapeHtml(item.district)} район</span><span>• ${escapeHtml(item.address)}</span></div><div class="between"><div><div class="price">${Number(item.price).toLocaleString('ru-RU')} ₽</div><div class="muted">за смену</div></div><button class="btn secondary" onclick="toast('Это пример. Для откликов откройте приложение через Telegram')">Откликнуться</button></div><div class="small" style="margin-top:9px">${escapeHtml(item.note)}</div></article>`).join('')||'<div class="card empty">По выбранным фильтрам смен пока нет.</div>';
 }
-function personCard(p){return `<article class="card"><div class="row"><div class="avatar">${escapeHtml(p.name[0])}</div><div style="flex:1"><div class="name">${escapeHtml(p.name)}</div><div class="muted">${escapeHtml(p.platform)} · ${escapeHtml(p.experience)} · ${escapeHtml(p.district)}</div><div class="rating">★ ${escapeHtml(p.rating)} · ${escapeHtml(p.shifts)}</div></div><button class="btn secondary" onclick="toast('Демо-профиль: связь появится после регистрации')">Профиль</button></div></article>`;}
+function personCard(p){return `<article class="card"><div class="row"><div class="avatar">${escapeHtml(p.name[0])}</div><div style="flex:1"><div class="name">${escapeHtml(p.name)}</div><div class="muted">${escapeHtml(p.platform)} · ${escapeHtml(p.experience)} · ${escapeHtml(p.district)}</div><div class="rating">Пример рейтинга ${escapeHtml(p.rating.replace('.',','))} · ${escapeHtml(p.shifts)}</div></div><button class="btn secondary" onclick="toast('Это пример. Реальные анкеты доступны в Telegram')">Профиль</button></div></article>`;}
 function renderPeople(){
   const platform=document.getElementById('searchPlatformFilter').value,district=document.getElementById('searchDistrictFilter').value;
   document.getElementById('people').innerHTML=demoPeople.filter(item=>passesFilters(item,platform,district)).map(personCard).join('')||'<div class="card empty">По выбранным фильтрам сотрудников нет.</div>';
@@ -362,21 +381,41 @@ function renderPeople(){
 function showPage(id,el){
   const page=document.getElementById(id);
   if(!page||!page.classList.contains('page'))return;
-  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  const changed = !page.classList.contains('active');
+  document.querySelectorAll('.page.active').forEach(section => section.classList.remove('active'));
   page.classList.add('active');
-  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
-  if(el)el.classList.add('active');else document.querySelector(`[data-page="${id}"]`)?.classList.add('active');
+  const tab = el || document.querySelector(`.tab[data-page="${id}"]`);
+  for (const button of document.querySelectorAll('.tab')) {
+    button.classList.toggle('active', button === tab);
+    if (button === tab) button.setAttribute('aria-current', 'page');
+    else button.removeAttribute('aria-current');
+  }
+  if (changed) {
+    window.scrollTo({ top: 0, behavior: 'auto' });
+    const heading = page.querySelector('h2');
+    if (el && heading) {
+      heading.tabIndex = -1;
+      heading.focus({ preventScroll: true });
+    }
+  }
   shiftBoard?.show(id);
   socialBoard?.show(id);
 }
 function openCreate(){if(mode==='manager')showPage('createPage');else toast('Переключитесь в режим «Ищу замену», чтобы разместить смену');}
-function toast(message){let t=document.getElementById('toast');t.textContent=message;t.style.display='block';clearTimeout(window.tt);window.tt=setTimeout(()=>t.style.display='none',2600);}
+function toast(message){
+  const toastBox = document.getElementById('toast');
+  toastBox.textContent = message;
+  document.getElementById('toastAnnouncement').textContent = message;
+  toastBox.style.display = 'block';
+  clearTimeout(window.tt);
+  window.tt = setTimeout(() => { toastBox.style.display = 'none'; }, 2600);
+}
 document.getElementById('createForm').addEventListener('submit',event=>{
   event.preventDefault();
   if (hasTelegramInitData) return;
   const date=document.getElementById('newDate').value,start=document.getElementById('newStart').value,end=document.getElementById('newEnd').value;
-  if(!date||end<=start){toast('Проверьте дату и время: окончание должно быть позже начала');return;}
-  custom.unshift({platform:document.getElementById('newPlatform').value,district:document.getElementById('newDistrict').value,address:document.getElementById('newAddress').value,date,time:start+'–'+end,price:document.getElementById('newPrice').value,tag:'Новая',note:document.getElementById('newNote').value});
+  if(!date||!start||!end||start===end){toast('Укажите дату и разные значения времени начала и окончания');return;}
+  custom.unshift({platform:document.getElementById('newPlatform').value,district:document.getElementById('newDistrict').value,address:document.getElementById('newAddress').value,date:window.PodmenaDates?.formatCalendarDate(date,{relative:false}) ?? date,time:start+(end<start?'–'+end+' (следующий день)':'–'+end),price:document.getElementById('newPrice').value,tag:'Новая',note:document.getElementById('newNote').value});
   event.target.reset();
   showPage('homePage');
   renderHome();
@@ -735,4 +774,5 @@ const profileEditor = (function initProfiles(){
   });
   checkTelegram();
 })();
+window.PodmenaDates?.installCalendarRefresh?.(document);
 </script></body></html>

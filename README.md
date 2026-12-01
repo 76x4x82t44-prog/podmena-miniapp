@@ -14,7 +14,17 @@ npm test --prefix tests
 
 На Linux, где не установлены библиотеки браузера, используйте `npx --prefix tests playwright install --with-deps chromium`. Для просмотра деморежима откройте папку через статический HTTP-сервер, затем перейдите на `/telegram-test/`.
 
-## Подготовить пилот
+## Проверить релизную версию
+
+- [Готовность, изменения и блокеры](docs/RELEASE_READINESS_RU.md)
+- [Тесты и скриншоты](docs/RELEASE_TEST_REPORT_RU.md)
+- [Дизайн и мобильная адаптация](docs/UI_REDESIGN_RU.md)
+- [Безопасность](docs/RELEASE_SECURITY_RU.md)
+- [Установка](docs/RELEASE_DEPLOY_RU.md) и [откат](docs/RELEASE_ROLLBACK_RU.md)
+- [Юридические условия и размещение в РФ](docs/RELEASE_LEGAL_RU.md)
+- [Девять шагов владельца](docs/RELEASE_OWNER_CHECKLIST_RU.md)
+
+## Материалы предыдущих этапов
 
 - [Результат и архитектура](docs/IMPLEMENTATION_SUMMARY_RU.md)
 - [Тесты и ограничения проверки](docs/TEST_REPORT.md)

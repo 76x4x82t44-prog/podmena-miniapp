@@ -6,6 +6,7 @@ type Config = {
   miniAppUrl: string;
   supabaseUrl: string;
   serviceRoleKey: string;
+  allowedChatIds: string;
 };
 
 const messages: Readonly<Record<string, string>> = Object.freeze({
@@ -114,9 +115,13 @@ export function createNotificationWorker(
 ) {
   const miniApp = safeHttps(config.miniAppUrl);
   const supabase = safeHttps(config.supabaseUrl);
+  const allowedChatIds = [
+    ...new Set(config.allowedChatIds.split(",").map((id) => id.trim())),
+  ];
   const configured = config.workerSecret.length >= 32 &&
     /^[0-9]+:[a-z0-9_-]+$/i.test(config.botToken) &&
-    config.serviceRoleKey.length > 0 && supabase && miniApp;
+    config.serviceRoleKey.length > 0 && allowedChatIds.length <= 20 &&
+    allowedChatIds.every(validTelegramId) && supabase && miniApp;
 
   function respond(
     body: Record<string, number>,
@@ -192,6 +197,8 @@ export function createNotificationWorker(
       unavailable: 0,
       failed: 0,
       uncertain: 0,
+      suppressed: 0,
+      authorization_errors: 0,
       settlement_errors: 0,
     };
     let rows: unknown;
@@ -223,9 +230,34 @@ export function createNotificationWorker(
           Object.hasOwn(messages, job.event_kind)
         ? messages[job.event_kind]
         : undefined;
-      const result: Result = content && validTelegramId(job.telegram_id)
-        ? await deliver(job.telegram_id, content, configured)
-        : { outcome: "failed" };
+      let result: Result = { outcome: "failed" };
+      if (content && validTelegramId(job.telegram_id)) {
+        let permission: unknown;
+        try {
+          const authorization = await rpc("podmena_authorize_notification", {
+            p_id: job.id,
+            p_lease_token: job.lease_token,
+            p_allowed_telegram_ids: allowedChatIds,
+          });
+          if (authorization.ok) permission = await authorization.json();
+        } catch {
+          // The Bot API has not been called, so requeueing with backoff is safe.
+        }
+        if (permission === "suppressed") {
+          counts.suppressed++;
+          continue;
+        }
+        if (permission === "invalid_lease") {
+          counts.authorization_errors++;
+          continue;
+        }
+        if (permission === "ready" && allowedChatIds.includes(job.telegram_id)) {
+          result = await deliver(job.telegram_id, content, configured);
+        } else {
+          counts.authorization_errors++;
+          if (permission !== "ready") result = { outcome: "retry" };
+        }
+      }
       try {
         const settled = await rpc("podmena_finish_notification", {
           p_id: job.id,
@@ -242,7 +274,10 @@ export function createNotificationWorker(
         counts.settlement_errors++;
       }
     }
-    return respond(counts, counts.settlement_errors ? 503 : 200);
+    return respond(
+      counts,
+      counts.authorization_errors || counts.settlement_errors ? 503 : 200,
+    );
   };
 }
 
@@ -252,4 +287,5 @@ Deno.serve(createNotificationWorker({
   miniAppUrl: Deno.env.get("PODMENA_MINI_APP_URL") ?? "",
   supabaseUrl: Deno.env.get("SUPABASE_URL") ?? "",
   serviceRoleKey: Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
+  allowedChatIds: Deno.env.get("PODMENA_NOTIFICATION_TEST_CHAT_IDS") ?? "",
 }));

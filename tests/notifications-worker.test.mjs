@@ -19,6 +19,7 @@ const config = {
   miniAppUrl: "https://example.org/telegram-test/",
   supabaseUrl: "https://fixture.supabase.co",
   serviceRoleKey: "fixture-service-role",
+  allowedChatIds: "452392447895",
 };
 const job = {
   id: "00000000-0000-0000-0000-000000000001",
@@ -51,6 +52,10 @@ function fixture(telegram, override = {}) {
       }
       if (address.pathname === "/rest/v1/rpc/podmena_finish_notification") {
         return Response.json(override.settlement ?? true);
+      }
+      if (address.pathname === "/rest/v1/rpc/podmena_authorize_notification") {
+        if (override.authorization instanceof Response) return override.authorization;
+        return Response.json(override.authorization ?? "ready");
       }
       if (address.hostname === "api.telegram.org") {
         return await telegram(address, options);
@@ -103,6 +108,56 @@ test("misconfigured or insecure Mini App URL fails before claim", async () => {
   }
 });
 
+test("missing or malformed test-recipient allowlist disables the worker before claim", async () => {
+  for (const allowedChatIds of ["", "all", "452392447895,", "9007199254740992"]) {
+    const { handler, calls } = fixture(() => assert.fail("Unexpected send"), {
+      config: { allowedChatIds },
+    });
+    assert.equal((await handler(request())).status, 503);
+    assert.deepEqual(calls, []);
+  }
+});
+
+test("checks consent and relationship immediately before Bot API, skipping a suppressed row", async () => {
+  const { handler, calls } = fixture(
+    () => Response.json({ ok: true, result: { message_id: 5 } }),
+    { authorization: "suppressed" },
+  );
+  const response = await handler(request());
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).suppressed, 1);
+  assert.deepEqual(calls.map(([url]) => url.pathname), [
+    "/rest/v1/rpc/podmena_claim_notifications",
+    "/rest/v1/rpc/podmena_authorize_notification",
+  ]);
+  assert.deepEqual(calls[1][2], {
+    p_id: job.id,
+    p_lease_token: job.lease_token,
+    p_allowed_telegram_ids: [job.telegram_id],
+  });
+});
+
+test("expired lease, authorization failure and out-of-list recipients never reach Telegram", async () => {
+  for (const override of [
+    { authorization: "invalid_lease" },
+    { authorization: new Response(null, { status: 503 }) },
+    { jobs: [{ ...job, telegram_id: "452392447896" }] },
+  ]) {
+    const { handler, calls } = fixture(
+      () => Response.json({ ok: true, result: { message_id: 5 } }),
+      override,
+    );
+    const response = await handler(request());
+    assert.equal(response.status, 503);
+    const counts = await response.json();
+    assert.equal(counts.authorization_errors, 1);
+    assert.equal(calls.filter(([url]) => url.hostname === "api.telegram.org").length, 0);
+    if (override.authorization instanceof Response) {
+      assert.equal(finishBody(calls).p_result, "retry");
+    }
+  }
+});
+
 test("successful delivery claims bounded work and sends only safe content to its recipient", async () => {
   const { handler, calls } = fixture(() =>
     Response.json({ ok: true, result: { message_id: 5 } })
@@ -116,6 +171,7 @@ test("successful delivery claims bounded work and sends only safe content to its
   assert.equal(result.settlement_errors, 0);
   const [
     [claim, claimOpts, { p_limit }],
+    [authorization],
     [bot, botOpts, message],
     [finish, ,],
   ] = calls;
@@ -127,6 +183,7 @@ test("successful delivery claims bounded work and sends only safe content to its
     finish.href,
     "https://fixture.supabase.co/rest/v1/rpc/podmena_finish_notification",
   );
+  assert.equal(authorization.pathname, "/rest/v1/rpc/podmena_authorize_notification");
   assert.ok(Number.isInteger(p_limit) && p_limit > 0 && p_limit <= 10);
   assert.equal(
     new Headers(claimOpts.headers).get("apikey"),
